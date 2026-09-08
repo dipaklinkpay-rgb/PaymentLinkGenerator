@@ -1,6 +1,3 @@
-import { v4 as uuidv4 } from 'uuid'
-import type { PaymentLinkRecord } from '~/server/utils/firebase'
-
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
 
@@ -11,7 +8,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { amount, description, customer, fallbackUrl, notify, expireByMinutes } = body
+  const { amount, title, description, redirectUrl, fallbackUrl, customSlug } = body
 
   // Validation
   const parsedAmount = Number(amount)
@@ -22,36 +19,48 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (!customer?.name || typeof customer.name !== 'string' || !customer.name.trim()) {
+  const linkTitle = (title || description || '').trim()
+  if (!linkTitle) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Customer name is required'
+      statusMessage: 'Title or description is required for the payment link'
     })
   }
 
-  if (!fallbackUrl || typeof fallbackUrl !== 'string' || !fallbackUrl.trim()) {
+  const targetUrl = (redirectUrl || fallbackUrl || '').trim()
+  if (!targetUrl) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Customer fallback/redirect URL is required'
+      statusMessage: 'Redirection / Success fallback URL is required'
     })
   }
 
   // Ensure URL is properly formatted
-  let formattedFallbackUrl = fallbackUrl.trim()
-  if (!formattedFallbackUrl.startsWith('http://') && !formattedFallbackUrl.startsWith('https://')) {
-    formattedFallbackUrl = `https://${formattedFallbackUrl}`
+  let formattedUrl = targetUrl
+  if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
+    formattedUrl = `https://${formattedUrl}`
   }
 
   try {
-    new URL(formattedFallbackUrl)
+    new URL(formattedUrl)
   } catch {
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid fallback URL format. Example: https://example.com/thank-you'
+      statusMessage: 'Invalid redirection URL format. Example: https://example.com/thank-you'
     })
   }
 
-  // Determine base app URL for callback
+  // Generate clean unique ID / slug
+  let linkId = ''
+  if (customSlug && typeof customSlug === 'string' && customSlug.trim()) {
+    linkId = customSlug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-')
+  } else {
+    // Clean, short 7-character alphanumeric slug
+    const rand = Math.random().toString(36).substring(2, 8)
+    linkId = `pay_${rand}`
+  }
+
+  // Determine base app URL for customer link
   const config = useRuntimeConfig(event)
   const reqHeaders = getHeaders(event)
   const host = reqHeaders['x-forwarded-host'] || reqHeaders.host || 'localhost:3000'
@@ -63,66 +72,32 @@ export default defineEventHandler(async (event) => {
     ? config.public.appUrl
     : (process.env.APP_URL && !process.env.APP_URL.includes('localhost') ? process.env.APP_URL : dynamicUrl)
 
-  // Unique reference ID
-  const internalId = `link_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
+  const now = new Date().toISOString()
+  const amountInPaise = Math.round(parsedAmount * 100)
 
-  try {
-    // 1. Create Razorpay Payment Link
-    const rzpResult = await createRazorpayLink({
-      internalId,
-      amount: parsedAmount,
-      description: (description || `Payment of ₹${parsedAmount}`).trim(),
-      customer: {
-        name: customer.name.trim(),
-        email: customer.email?.trim() || undefined,
-        contact: customer.contact?.trim() || undefined
-      },
-      fallbackUrl: formattedFallbackUrl,
-      callbackBaseUrl: baseUrl,
-      notify: {
-        sms: Boolean(notify?.sms),
-        email: Boolean(notify?.email)
-      },
-      expireByMinutes: expireByMinutes ? Number(expireByMinutes) : undefined
-    })
+  const newLink: ConstantPaymentLink = {
+    id: linkId,
+    title: linkTitle,
+    description: (description || '').trim(),
+    amount: parsedAmount,
+    amountInPaise,
+    currency: 'INR',
+    redirectUrl: formattedUrl,
+    fallbackUrl: formattedUrl,
+    status: 'active',
+    createdAt: now,
+    updatedAt: now,
+    totalRevenue: 0,
+    paymentCount: 0
+  }
 
-    // 2. Prepare record to save in Firestore
-    const newRecord: PaymentLinkRecord = {
-      id: internalId,
-      razorpayLinkId: rzpResult.razorpayLinkId,
-      amount: parsedAmount,
-      amountInPaise: rzpResult.amountInPaise,
-      currency: 'INR',
-      description: description || `Payment from ${customer.name}`,
-      customer: {
-        name: customer.name.trim(),
-        email: customer.email?.trim() || undefined,
-        contact: customer.contact?.trim() || undefined
-      },
-      fallbackUrl: formattedFallbackUrl,
-      shortUrl: rzpResult.shortUrl,
-      status: rzpResult.status as any,
-      notify: {
-        sms: Boolean(notify?.sms),
-        email: Boolean(notify?.email)
-      },
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      isMock: rzpResult.isMock
+  await saveConstantLink(newLink)
+
+  return {
+    success: true,
+    data: {
+      ...newLink,
+      publicUrl: `${baseUrl}/pay/${linkId}`
     }
-
-    // 3. Save to Firebase Firestore
-    await savePaymentLink(newRecord)
-
-    return {
-      success: true,
-      data: newRecord
-    }
-  } catch (err: any) {
-    console.error(' [Create Payment Link Error]:', err)
-    throw createError({
-      statusCode: err.statusCode || 500,
-      statusMessage: err.statusMessage || err.message || 'Failed to generate payment link'
-    })
   }
 })

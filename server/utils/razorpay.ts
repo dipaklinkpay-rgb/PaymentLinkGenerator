@@ -1,4 +1,5 @@
 import Razorpay from 'razorpay'
+import crypto from 'crypto'
 
 let razorpayClient: Razorpay | null = null
 
@@ -30,6 +31,102 @@ export function isRazorpayActive(): boolean {
   return getRazorpayClient() !== null
 }
 
+export function getRazorpayKeyId(): string {
+  const config = useRuntimeConfig()
+  return ((config.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NUXT_RAZORPAY_KEY_ID) as string || '').trim()
+}
+
+export function getRazorpayKeySecret(): string {
+  const config = useRuntimeConfig()
+  return ((config.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET || process.env.NUXT_RAZORPAY_KEY_SECRET) as string || '').trim()
+}
+
+export interface CreateOrderParams {
+  amountInINR: number
+  receipt: string
+  notes?: Record<string, string>
+}
+
+export interface RazorpayOrderResult {
+  orderId: string
+  amountInPaise: number
+  currency: string
+  keyId: string
+  isMock: boolean
+}
+
+/**
+ * Creates a Razorpay Order for customer standard checkout
+ */
+export async function createRazorpayOrder(params: CreateOrderParams): Promise<RazorpayOrderResult> {
+  const client = getRazorpayClient()
+  const keyId = getRazorpayKeyId()
+  const amountInPaise = Math.round(params.amountInINR * 100)
+
+  if (client && keyId) {
+    try {
+      const order = await client.orders.create({
+        amount: amountInPaise,
+        currency: 'INR',
+        receipt: params.receipt,
+        notes: params.notes || {}
+      })
+
+      return {
+        orderId: order.id,
+        amountInPaise,
+        currency: order.currency || 'INR',
+        keyId,
+        isMock: false
+      }
+    } catch (err: any) {
+      console.error('❌ [Razorpay Order Error]:', err?.error || err)
+      throw createError({
+        statusCode: 500,
+        statusMessage: `Razorpay Order Error: ${err?.error?.description || err?.message || 'Failed to create order'}`
+      })
+    }
+  }
+
+  // Fallback / Sandbox simulator if no API keys present
+  const mockOrderId = `order_mock_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`
+  return {
+    orderId: mockOrderId,
+    amountInPaise,
+    currency: 'INR',
+    keyId: keyId || 'rzp_test_mock',
+    isMock: true
+  }
+}
+
+/**
+ * Verify Razorpay payment signature
+ */
+export function verifyRazorpaySignature(params: {
+  orderId: string
+  paymentId: string
+  signature: string
+}): boolean {
+  if (params.orderId.startsWith('order_mock_')) {
+    return true
+  }
+
+  const keySecret = getRazorpayKeySecret()
+  if (!keySecret) return true
+
+  try {
+    const generatedSignature = crypto
+      .createHmac('sha256', keySecret)
+      .update(`${params.orderId}|${params.paymentId}`)
+      .digest('hex')
+
+    return generatedSignature === params.signature
+  } catch (err) {
+    console.error('❌ [Razorpay Signature Verification Error]:', err)
+    return false
+  }
+}
+
 export interface CreatePaymentLinkParams {
   internalId: string
   amount: number // in INR e.g. 500
@@ -57,13 +154,11 @@ export interface RazorpayLinkResult {
 }
 
 /**
- * Creates a Razorpay Payment Link (or simulation if keys not present)
+ * Backwards compatibility: creates a Razorpay Payment Link
  */
 export async function createRazorpayLink(params: CreatePaymentLinkParams): Promise<RazorpayLinkResult> {
   const client = getRazorpayClient()
   const amountInPaise = Math.round(params.amount * 100)
-
-  // Intermediate callback URL that intercepts Razorpay's redirect, updates Firestore, and redirects customer to the fallback URL
   const callbackUrl = `${params.callbackBaseUrl}/api/payment-links/callback?ref=${params.internalId}`
 
   if (client) {
@@ -105,7 +200,7 @@ export async function createRazorpayLink(params: CreatePaymentLinkParams): Promi
         isMock: false
       }
     } catch (err: any) {
-      console.error(' [Razorpay API Error]:', err?.error || err)
+      console.error('❌ [Razorpay API Error]:', err?.error || err)
       throw createError({
         statusCode: 500,
         statusMessage: `Razorpay Error: ${err?.error?.description || err?.message || 'Failed to create payment link'}`
@@ -113,9 +208,7 @@ export async function createRazorpayLink(params: CreatePaymentLinkParams): Promi
     }
   }
 
-  // Simulation / Mock mode when no API keys are present in .env
   const mockLinkId = `plink_mock_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`
-  // Mock payment page that routes to intermediate callback
   const mockShortUrl = `${params.callbackBaseUrl}/pay/mock-${params.internalId}`
 
   return {
@@ -127,27 +220,6 @@ export async function createRazorpayLink(params: CreatePaymentLinkParams): Promi
   }
 }
 
-/**
- * Fetch live status of a payment link from Razorpay
- */
-export async function fetchRazorpayLinkStatus(razorpayLinkId: string): Promise<{ status: string; payments?: any[] } | null> {
-  const client = getRazorpayClient()
-  if (!client || razorpayLinkId.startsWith('plink_mock_')) {
-    return null
-  }
-
-  try {
-    const linkData: any = await client.paymentLink.fetch(razorpayLinkId)
-    return {
-      status: linkData.status,
-      payments: linkData.payments
-    }
-  } catch (err) {
-    console.error(` [Razorpay] Failed to fetch link ${razorpayLinkId}:`, err)
-    return null
-  }
-}
-
 function formatContactNumber(phone: string): string {
   const cleaned = phone.replace(/[^0-9+]/g, '')
   if (!cleaned.startsWith('+') && cleaned.length === 10) {
@@ -155,4 +227,3 @@ function formatContactNumber(phone: string): string {
   }
   return cleaned
 }
-
