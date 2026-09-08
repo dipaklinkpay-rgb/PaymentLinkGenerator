@@ -26,14 +26,14 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
-    razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
-    razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
-    firebaseProjectId: process.env.FIREBASE_PROJECT_ID || '',
-    firebaseClientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
-    firebasePrivateKey: process.env.FIREBASE_PRIVATE_KEY || '',
+    razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NUXT_RAZORPAY_KEY_ID || '',
+    razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || process.env.NUXT_RAZORPAY_KEY_SECRET || '',
+    firebaseProjectId: process.env.FIREBASE_PROJECT_ID || process.env.NUXT_FIREBASE_PROJECT_ID || '',
+    firebaseClientEmail: process.env.FIREBASE_CLIENT_EMAIL || process.env.NUXT_FIREBASE_CLIENT_EMAIL || '',
+    firebasePrivateKey: process.env.FIREBASE_PRIVATE_KEY || process.env.NUXT_FIREBASE_PRIVATE_KEY || '',
     public: {
       appName: 'RazorpayBullet',
-      appUrl: process.env.APP_URL || 'http://localhost:3000'
+      appUrl: process.env.APP_URL || process.env.NUXT_PUBLIC_APP_URL || ''
     }
   }
 })

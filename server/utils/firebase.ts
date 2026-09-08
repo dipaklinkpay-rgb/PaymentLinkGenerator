@@ -37,6 +37,9 @@ const LOCAL_DATA_FILE = path.join(DATA_DIR, 'payment_links.json')
 
 function loadLocalStore() {
   try {
+    if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+      return
+    }
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true })
     }
@@ -48,19 +51,22 @@ function loadLocalStore() {
       }
     }
   } catch (err) {
-    console.warn(' [LocalStore] Could not load local cache file:', err)
+    console.warn('⚠️ [LocalStore] Could not load local cache file:', err)
   }
 }
 
 function saveLocalStoreToFile() {
   try {
+    if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+      return
+    }
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true })
     }
     const items = Array.from(localStore.values())
     fs.writeFileSync(LOCAL_DATA_FILE, JSON.stringify(items, null, 2), 'utf-8')
   } catch (err) {
-    console.warn(' [LocalStore] Could not persist to local cache file:', err)
+    console.warn('⚠️ [LocalStore] Could not persist to local cache file:', err)
   }
 }
 
@@ -74,20 +80,20 @@ export function getFirestoreDB(): Firestore | null {
   if (firestoreInstance) return firestoreInstance
 
   const config = useRuntimeConfig()
-  const projectId = config.firebaseProjectId || process.env.FIREBASE_PROJECT_ID
-  const clientEmail = config.firebaseClientEmail || process.env.FIREBASE_CLIENT_EMAIL
-  let privateKey = config.firebasePrivateKey || process.env.FIREBASE_PRIVATE_KEY
+  const projectId = ((config.firebaseProjectId || process.env.FIREBASE_PROJECT_ID || process.env.NUXT_FIREBASE_PROJECT_ID) as string || '').trim()
+  const clientEmail = ((config.firebaseClientEmail || process.env.FIREBASE_CLIENT_EMAIL || process.env.NUXT_FIREBASE_CLIENT_EMAIL) as string || '').trim()
+  let rawPrivateKey = ((config.firebasePrivateKey || process.env.FIREBASE_PRIVATE_KEY || process.env.NUXT_FIREBASE_PRIVATE_KEY) as string || '').trim()
 
-  if (projectId && clientEmail && privateKey) {
+  if (projectId && clientEmail && rawPrivateKey) {
     try {
       if (!getApps().length) {
-        let cleanKey = privateKey.trim()
+        let cleanKey = rawPrivateKey
+        // Strip surrounding double or single quotes if present
         if ((cleanKey.startsWith('"') && cleanKey.endsWith('"')) || (cleanKey.startsWith("'") && cleanKey.endsWith("'"))) {
           cleanKey = cleanKey.slice(1, -1)
         }
-        if (cleanKey.includes('\\n')) {
-          cleanKey = cleanKey.replace(/\\n/g, '\n')
-        }
+        // Normalize literal '\n' and CRLF to real newline characters
+        cleanKey = cleanKey.replace(/\\n/g, '\n').replace(/\r\n/g, '\n')
 
         initializeApp({
           credential: cert({
@@ -102,7 +108,7 @@ export function getFirestoreDB(): Firestore | null {
       console.log('⚡ [Firebase] Connected to live Cloud Firestore:', projectId)
       return firestoreInstance
     } catch (err) {
-      console.error(' [Firebase] Initialization failed, using local file store:', err)
+      console.error('❌ [Firebase] Initialization failed:', err)
       return null
     }
   }

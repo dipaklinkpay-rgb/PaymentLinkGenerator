@@ -56,9 +56,12 @@ export default defineEventHandler(async (event) => {
   const reqHeaders = getHeaders(event)
   const host = reqHeaders['x-forwarded-host'] || reqHeaders.host || 'localhost:3000'
   const protocol = reqHeaders['x-forwarded-proto'] || (host.includes('localhost') ? 'http' : 'https')
-  const baseUrl = config.public.appUrl && !config.public.appUrl.includes('localhost')
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
+  const dynamicUrl = vercelHost ? `https://${vercelHost}` : `${protocol}://${host}`
+
+  const baseUrl = (config.public.appUrl && !config.public.appUrl.includes('localhost'))
     ? config.public.appUrl
-    : `${protocol}://${host}`
+    : (process.env.APP_URL && !process.env.APP_URL.includes('localhost') ? process.env.APP_URL : dynamicUrl)
 
   // Unique reference ID
   const internalId = `link_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`

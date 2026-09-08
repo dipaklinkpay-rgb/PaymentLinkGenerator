@@ -6,8 +6,8 @@ export function getRazorpayClient(): Razorpay | null {
   if (razorpayClient) return razorpayClient
 
   const config = useRuntimeConfig()
-  const keyId = config.razorpayKeyId || process.env.RAZORPAY_KEY_ID
-  const keySecret = config.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET
+  const keyId = ((config.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NUXT_RAZORPAY_KEY_ID) as string || '').trim()
+  const keySecret = ((config.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET || process.env.NUXT_RAZORPAY_KEY_SECRET) as string || '').trim()
 
   if (keyId && keySecret) {
     try {
@@ -18,7 +18,7 @@ export function getRazorpayClient(): Razorpay | null {
       console.log('⚡ [Razorpay] Client initialized with Key ID:', keyId.substring(0, 8) + '...')
       return razorpayClient
     } catch (err) {
-      console.error(' [Razorpay] Client init error:', err)
+      console.error('❌ [Razorpay] Client init error:', err)
       return null
     }
   }
