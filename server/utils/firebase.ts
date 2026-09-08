@@ -323,9 +323,9 @@ export async function getTransactionsByLinkId(linkId: string): Promise<PaymentTr
 
   if (db) {
     try {
+      // Query by linkId without orderBy to avoid requiring a composite index in Firestore
       const snapshot = await db.collection(COLLECTION_TX)
         .where('linkId', '==', linkId)
-        .orderBy('createdAt', 'desc')
         .get()
 
       if (!snapshot.empty) {
@@ -333,7 +333,7 @@ export async function getTransactionsByLinkId(linkId: string): Promise<PaymentTr
         snapshot.forEach(doc => {
           records.push(doc.data() as PaymentTransaction)
         })
-        return records
+        return records.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       }
       return []
     } catch (err) {
@@ -355,16 +355,14 @@ export async function getAllTransactions(): Promise<PaymentTransaction[]> {
 
   if (db) {
     try {
-      const snapshot = await db.collection(COLLECTION_TX)
-        .orderBy('createdAt', 'desc')
-        .get()
+      const snapshot = await db.collection(COLLECTION_TX).get()
 
       if (!snapshot.empty) {
         const records: PaymentTransaction[] = []
         snapshot.forEach(doc => {
           records.push(doc.data() as PaymentTransaction)
         })
-        return records
+        return records.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       }
       return []
     } catch (err) {
