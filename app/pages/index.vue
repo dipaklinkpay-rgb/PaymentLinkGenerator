@@ -29,7 +29,7 @@
         <div class="flex items-center space-x-3">
           <!-- Gateway Status Pill -->
           <div 
-            @click="showConfigModal = true"
+           
             class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer transition text-xs"
           >
             <span class="w-2 h-2 rounded-full" :class="systemStatus.razorpay?.active ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'" />
@@ -44,7 +44,7 @@
           </div>
 
           <!-- Setup Guide Button -->
-          <button 
+          <!-- <button 
             @click="showConfigModal = true"
             class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition flex items-center space-x-1.5"
           >
@@ -53,7 +53,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
             <span>Credentials / Setup</span>
-          </button>
+          </button> -->
         </div>
       </div>
     </header>
@@ -479,65 +479,7 @@
       </div>
     </div>
 
-    <!-- Setup / Configuration Guide Modal -->
-    <div v-if="showConfigModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div class="w-full max-w-xl glass-panel rounded-3xl p-6 sm:p-7 border border-slate-700 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div class="flex items-center space-x-2">
-            <div class="w-8 h-8 rounded-lg bg-brand-500/10 text-brand-400 flex items-center justify-center font-bold">
-              ⚡
-            </div>
-            <h3 class="font-bold text-white text-base">Configuration & Credentials Guide</h3>
-          </div>
-          <button @click="showConfigModal = false" class="text-slate-400 hover:text-white">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <div class="space-y-4 text-xs text-slate-300">
-          <!-- Active Status Highlights -->
-          <div class="grid grid-cols-2 gap-3">
-            <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800">
-              <div class="text-slate-400 font-semibold mb-1">Razorpay Engine</div>
-              <div class="font-mono text-sm" :class="systemStatus.razorpay?.active ? 'text-emerald-400' : 'text-amber-400'">
-                {{ systemStatus.razorpay?.active ? `Active (${systemStatus.razorpay.mode})` : 'Sandbox Simulator' }}
-              </div>
-            </div>
-
-            <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800">
-              <div class="text-slate-400 font-semibold mb-1">Firestore Persistence</div>
-              <div class="font-mono text-sm" :class="systemStatus.firebase?.active ? 'text-emerald-400' : 'text-cyan-400'">
-                {{ systemStatus.firebase?.active ? 'Cloud Firestore' : 'Local In-Memory DB' }}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h4 class="font-bold text-slate-200 mb-2">Connecting Live Razorpay & Firebase Firestore</h4>
-            <p class="text-slate-400 mb-3 leading-relaxed">
-              In your Vercel Project Settings &rarr; Environment Variables (or local <code class="text-brand-300 bg-slate-900 px-1.5 py-0.5 rounded font-mono">.env</code>):
-            </p>
-            <pre class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-[11px] text-brand-300 overflow-x-auto leading-relaxed select-all">
-RAZORPAY_KEY_ID=rzp_test_YourKeyId
-RAZORPAY_KEY_SECRET=YourRazorpaySecret
-FIREBASE_PROJECT_ID=paymentlink-generator
-FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxx@...iam.gserviceaccount.com
-FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-APP_URL=https://payment-link-generator-six.vercel.app
-</pre>
-          </div>
-        </div>
-
-        <button
-          @click="showConfigModal = false"
-          class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition"
-        >
-          Got it
-        </button>
-      </div>
-    </div>
+  
   </div>
 </template>
 
@@ -567,7 +509,7 @@ const loadingLinks = ref(false)
 const creating = ref(false)
 const formError = ref('')
 const copiedId = ref('')
-const showConfigModal = ref(false)
+// const showConfigModal = ref(false)
 
 const createForm = ref({
   title: '',
