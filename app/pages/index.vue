@@ -652,7 +652,7 @@
               v-model="loginForm.username"
               type="text"
               required
-              placeholder="admin"
+              placeholder="Username"
               class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-brand-500 transition"
             />
           </div>
@@ -674,10 +674,6 @@
             {{ loginError }}
           </div>
 
-          <p class="text-[11px] text-slate-500">
-            Default credentials: <code class="text-brand-300">admin</code> / <code class="text-brand-300">admin123</code>
-          </p>
-
           <button
             type="submit"
             class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition"
@@ -694,10 +690,10 @@
             </label>
             <input 
               v-model="loginForm.pin"
-              type="text"
+              type="password"
               maxlength="6"
               required
-              placeholder="987654"
+              placeholder="••••••"
               class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-600 text-center tracking-widest font-mono text-lg focus:outline-none focus:border-brand-500 transition"
             />
           </div>
@@ -705,10 +701,6 @@
           <div v-if="loginError" class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs">
             {{ loginError }}
           </div>
-
-          <p class="text-[11px] text-slate-500 text-center">
-            Verification PIN: <code class="text-emerald-400 font-mono font-bold">987654</code>
-          </p>
 
           <div class="flex space-x-2">
             <button
@@ -845,10 +837,10 @@ function handleStep1Submit() {
   const u = loginForm.value.username.trim().toLowerCase()
   const p = loginForm.value.password.trim()
 
-  if ((u === 'admin' && p === 'admin123') || (u === 'admin' && p === 'admin')) {
+  if (u === 'bullet' && p === 'bullet001') {
     loginStep.value = 2
   } else {
-    loginError.value = 'Invalid username or passcode. (Default: admin / admin123)'
+    loginError.value = 'Invalid username or passcode.'
   }
 }
 
@@ -856,7 +848,7 @@ function handleStep2Submit() {
   loginError.value = ''
   const pin = loginForm.value.pin.trim()
 
-  if (pin === '987654' || pin.length === 6) {
+  if (pin === '862000') {
     isAuthenticated.value = true
     showLoginModal.value = false
     if (typeof window !== 'undefined') {
@@ -866,7 +858,7 @@ function handleStep2Submit() {
     loginStep.value = 1
     loadLinks()
   } else {
-    loginError.value = 'Invalid 6-digit PIN. Enter 987654'
+    loginError.value = 'Invalid verification security code.'
   }
 }
 
