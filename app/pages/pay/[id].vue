@@ -97,19 +97,6 @@
 
           <div>
             <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Email Address <span class="text-rose-400">*</span>
-            </label>
-            <input
-              v-model="customerForm.email"
-              type="email"
-              required
-              placeholder="e.g. john@example.com"
-              class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-brand-500 transition"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
               Phone Number <span class="text-rose-400">*</span>
             </label>
             <div class="relative">
@@ -196,7 +183,6 @@ const linkData = ref<{
 
 const customerForm = ref({
   name: '',
-  email: '',
   phone: ''
 })
 
@@ -237,10 +223,6 @@ async function handleInitiatePayment() {
     submitError.value = 'Please enter your name'
     return
   }
-  if (!customerForm.value.email.trim() || !customerForm.value.email.includes('@')) {
-    submitError.value = 'Please enter a valid email address'
-    return
-  }
   const cleanPhone = customerForm.value.phone.replace(/[^0-9]/g, '')
   if (cleanPhone.length < 10) {
     submitError.value = 'Please enter a valid 10-digit mobile number'
@@ -256,7 +238,6 @@ async function handleInitiatePayment() {
       body: {
         customer: {
           name: customerForm.value.name.trim(),
-          email: customerForm.value.email.trim(),
           phone: cleanPhone
         }
       }
@@ -288,7 +269,6 @@ async function handleInitiatePayment() {
       order_id: orderId,
       prefill: {
         name: customerForm.value.name,
-        email: customerForm.value.email,
         contact: `+91${cleanPhone}`
       },
       theme: {
@@ -328,7 +308,6 @@ async function verifyAndRedirect(paymentResponse: {
         ...paymentResponse,
         customer: {
           name: customerForm.value.name,
-          email: customerForm.value.email,
           phone: customerForm.value.phone
         }
       }

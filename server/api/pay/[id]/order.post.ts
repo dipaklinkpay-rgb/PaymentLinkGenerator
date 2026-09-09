@@ -26,13 +26,6 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (!customer?.email || typeof customer.email !== 'string' || !customer.email.includes('@')) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Please provide a valid email address'
-    })
-  }
-
   const receipt = `rcpt_${link.id.substring(0, 10)}_${Date.now().toString(36)}`
 
   const orderResult = await createRazorpayOrder({
@@ -42,8 +35,8 @@ export default defineEventHandler(async (event) => {
       linkId: link.id,
       linkTitle: link.title,
       customerName: customer.name.trim(),
-      customerEmail: customer.email.trim(),
-      customerPhone: customer.phone ? customer.phone.trim() : ''
+      customerEmail: customer?.email ? customer.email.trim() : '',
+      customerPhone: customer?.phone ? customer.phone.trim() : ''
     }
   })
 

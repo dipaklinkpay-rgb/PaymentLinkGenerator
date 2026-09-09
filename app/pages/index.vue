@@ -577,7 +577,7 @@
               <div class="text-emerald-400 font-mono font-bold text-sm">₹{{ tx.amount }}</div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-slate-400">
-              <div>Email: <span class="text-slate-300 font-mono">{{ tx.customer?.email }}</span></div>
+              <div v-if="tx.customer?.email">Email: <span class="text-slate-300 font-mono">{{ tx.customer?.email }}</span></div>
               <div>Phone: <span class="text-slate-300 font-mono">{{ tx.customer?.phone }}</span></div>
               <div>Payment ID: <span class="text-brand-400 font-mono">{{ tx.razorpayPaymentId }}</span></div>
               <div>Date: <span class="text-slate-300">{{ formatDate(tx.paidAt || tx.createdAt) }}</span></div>
