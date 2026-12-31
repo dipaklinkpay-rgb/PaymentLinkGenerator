@@ -95,19 +95,6 @@
             />
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Email Address <span class="text-rose-400">*</span>
-            </label>
-            <input
-              v-model="customerForm.email"
-              type="email"
-              required
-              placeholder="e.g. john@example.com"
-              class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-brand-500 transition"
-            />
-          </div>
-
           <!-- <div>
             <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
               Phone Number
@@ -281,7 +268,6 @@ async function handleInitiatePayment() {
       order_id: orderId,
       prefill: {
         name: customerForm.value.name,
-        email: customerForm.value.email,
         ...(cleanPhone ? { contact: `+91${cleanPhone}` } : {})
       },
       theme: {
