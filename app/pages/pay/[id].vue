@@ -108,22 +108,21 @@
             />
           </div>
 
-          <div>
+          <!-- <div>
             <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-              Phone Number <span class="text-rose-400">*</span>
+              Phone Number
             </label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">+91</span>
               <input
                 v-model="customerForm.phone"
                 type="tel"
-                required
                 maxlength="10"
                 placeholder="9876543210"
                 class="w-full pl-12 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 text-sm font-mono focus:outline-none focus:border-brand-500 transition"
               />
             </div>
-          </div>
+          </div> -->
 
           <!-- Error Alert Banner -->
           <div v-if="submitError" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center space-x-2">
@@ -242,7 +241,7 @@ async function handleInitiatePayment() {
     return
   }
   const cleanPhone = customerForm.value.phone.replace(/[^0-9]/g, '')
-  if (cleanPhone.length < 10) {
+  if (cleanPhone && cleanPhone.length < 10) {
     submitError.value = 'Please enter a valid 10-digit mobile number'
     return
   }
@@ -289,7 +288,7 @@ async function handleInitiatePayment() {
       prefill: {
         name: customerForm.value.name,
         email: customerForm.value.email,
-        contact: `+91${cleanPhone}`
+        ...(cleanPhone ? { contact: `+91${cleanPhone}` } : {})
       },
       theme: {
         color: '#2563eb'
